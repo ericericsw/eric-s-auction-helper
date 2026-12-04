@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         eric's Auction Helper
 // @namespace    https://forums.e-hentai.org/
-// @version      1.4.1
+// @version      1.5.0
 // @description  在 E-Hentai 論壇拍賣討論串的每個拍賣品項左側加入勾選框、右側即時顯示設定金額，並提供可收合的懸浮喊價視窗（支援中英雙語切換、k/m/b 金額解析、底價檢核、一鍵複製 Auction Bid 格式與開啟 MoogleMail 自動帶入；於 Intake/Pending/Close 階段自動凍結發信與複製功能）。
 // @author       eric
 // @match        https://forums.e-hentai.org/*showtopic*
@@ -25,7 +25,12 @@
     // 拍賣系統專屬驗證條件（防止其他拍賣 thread 誤觸發）
     const ALLOWED_SHOP_NAMES = new Set(['hvequipauction']);
     const ALLOWED_SHOP_UIDS = new Set(['10151793']);
-    const ALLOWED_TITLE_REGEX = /\[Auction\]\s*(?:eric(?:'|&#39;|’)s\s+)?Auto\s+Equip\s+Auction\s*-\s*Session\s+\d+/i;
+    // 場次編號：主世界 `001`、異世界 `I001`
+    const ALLOWED_TITLE_REGEX = /\[Auction\]\s*(?:eric(?:'|&#39;|’)s\s+)?Auto\s+Equip\s+Auction\s*-\s*Session\s+I?\d+/i;
+
+    // 裝備連結：主世界 `hentaiverse.org/equip/…`、異世界 `hentaiverse.org/isekai/equip/…`
+    const EQUIP_LINK_SELECTOR = 'a[href*="hentaiverse.org/equip/"], a[href*="hentaiverse.org/isekai/equip/"]';
+    const EQUIP_HREF_REGEX = /hentaiverse\.org\/(?:isekai\/)?equip\//i;
 
     // =========================================================================
     // 0. 多語系設定與字典 (預設英文 'en'，長期保存於 localStorage / GM_setValue)
@@ -237,13 +242,30 @@
     }
 
     function handleMoogleMailAutoFill() {
+        // 先用網址 hash 裡的草稿：它只屬於開這個分頁的那一次點擊。GM 草稿全域只有一份，
+        // 兩個討論串（例如主世界與異世界的場次）接連開寫信頁時會被後一次覆蓋，
+        // 所以只在 hash 不見時（例如頁面轉址吃掉 hash）才退回用它。
         let payload = null;
+        let hashRaw = null;
+
+        if (location.hash.startsWith('#hv_auc_draft=')) {
+            try {
+                hashRaw = decodeURIComponent(location.hash.slice('#hv_auc_draft='.length));
+                payload = JSON.parse(hashRaw);
+                history.replaceState(null, document.title, location.pathname + location.search);
+            } catch (err) {
+                console.warn('[HV Auction Helper] Failed to parse URL hash draft:', err);
+            }
+        }
 
         try {
             if (typeof GM_getValue === 'function') {
                 const raw = GM_getValue(DRAFT_STORAGE_KEY, null);
-                if (raw) {
-                    payload = JSON.parse(raw);
+                if (raw && (!payload || raw === hashRaw)) {
+                    // 沒有 hash 就用它；與 hash 是同一份草稿時只清掉，免得之後手動開寫信頁被帶入
+                    if (!payload) {
+                        payload = JSON.parse(raw);
+                    }
                     if (typeof GM_deleteValue === 'function') {
                         GM_deleteValue(DRAFT_STORAGE_KEY);
                     }
@@ -251,16 +273,6 @@
             }
         } catch (err) {
             console.warn('[HV Auction Helper] Failed to read GM draft:', err);
-        }
-
-        if (!payload && location.hash.startsWith('#hv_auc_draft=')) {
-            try {
-                const encoded = location.hash.slice('#hv_auc_draft='.length);
-                payload = JSON.parse(decodeURIComponent(encoded));
-                history.replaceState(null, document.title, location.pathname + location.search);
-            } catch (err) {
-                console.warn('[HV Auction Helper] Failed to parse URL hash draft:', err);
-            }
         }
 
         if (!payload || !payload.body) return;
@@ -420,12 +432,12 @@
         const el = node;
         if (el.tagName.toUpperCase() === 'A') {
             const href = el.getAttribute('href') || '';
-            if (href.includes('hentaiverse.org/equip/')) {
+            if (EQUIP_HREF_REGEX.test(href)) {
                 return currentHref ? el.href !== currentHref : true;
             }
         }
         if (!el.querySelectorAll) return false;
-        const links = el.querySelectorAll('a[href*="hentaiverse.org/equip/"]');
+        const links = el.querySelectorAll(EQUIP_LINK_SELECTOR);
         for (const a of links) {
             if (!currentHref || a.href !== currentHref) return true;
         }
@@ -442,7 +454,7 @@
             const parent = curr.parentElement;
             if (isLineBoundaryNode(parent)) break;
             if (parent.querySelector && parent.querySelector('br')) break;
-            const equipLinks = parent.querySelectorAll ? parent.querySelectorAll('a[href*="hentaiverse.org/equip/"]') : [];
+            const equipLinks = parent.querySelectorAll ? parent.querySelectorAll(EQUIP_LINK_SELECTOR) : [];
             if (equipLinks.length > 1) break;
             const parentText = parent.textContent || '';
             if (/[\[【]\s*[A-Za-z0-9]+\s*[\]】]/.test(parentText)) break;
@@ -722,7 +734,7 @@
 
             cleanupOrphanedAuctionNodes(postEl);
 
-            const links = Array.from(postEl.querySelectorAll('a[href*="hentaiverse.org/equip/"]'));
+            const links = Array.from(postEl.querySelectorAll(EQUIP_LINK_SELECTOR));
             if (links.length === 0) return;
 
             links.forEach((linkEl) => {
@@ -1673,7 +1685,7 @@
                 posts.forEach((postEl) => {
                     if (threadMeta.isAuthorMatched && !isShopAuthoredPost(postEl)) return;
                     cleanupOrphanedAuctionNodes(postEl);
-                    const links = Array.from(postEl.querySelectorAll('a[href*="hentaiverse.org/equip/"]'));
+                    const links = Array.from(postEl.querySelectorAll(EQUIP_LINK_SELECTOR));
                     links.forEach((linkEl) => {
                         if (!linkEl.closest('.hv-auc-item-row')) {
                             wrapSingleAuctionLink(linkEl, postEl, activeIds);
@@ -1724,7 +1736,7 @@
         }
 
         if (item.rowWrapper && item.rowWrapper.isConnected) {
-            const liveLink = item.rowWrapper.querySelector('a[href*="hentaiverse.org/equip/"]');
+            const liveLink = item.rowWrapper.querySelector(EQUIP_LINK_SELECTOR);
             if (liveLink) {
                 const latestName = (liveLink.textContent || '').trim();
                 if (latestName && latestName !== item.equipName) {
