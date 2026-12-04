@@ -20,6 +20,18 @@ All notable changes to **eric's Auction Helper** (`auction-helper.user.js`) are 
 
 ---
 
+## [1.5.0] - 2026-12-05
+
+- **Install / Snapshot URL:** <https://raw.githubusercontent.com/ericericsw/eric-s-auction-helper/v1.5.0/auction-helper.user.js>
+
+### Added
+- Isekai auction threads (`Session I001` and later) are now supported: items linking to `hentaiverse.org/isekai/equip/…` get the same checkboxes, inline bid badges and floating panel as main-world items. **Auto fill in MoogleMail** still opens the main-world MoogleMail, which the auction accepts for Isekai items as well.
+
+### Fixed
+- Opening MoogleMail from two auction threads in quick succession (for example a main-world and an Isekai session) could fill a tab with the other thread's bids. Each tab now uses the bids from the click that opened it.
+
+---
+
 ## [1.4.1] - 2026-11-14
 
 - **Install / Snapshot URL:** <https://raw.githubusercontent.com/ericericsw/eric-s-auction-helper/v1.4.1/auction-helper.user.js>
