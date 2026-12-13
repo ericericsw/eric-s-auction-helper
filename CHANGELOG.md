@@ -10,7 +10,7 @@ All notable changes to **eric's Auction Helper** (`auction-helper.user.js`) are 
 ## [Unreleased]
 
 ### Added
-- _None yet_
+- Session pricing mode banner in the floating bidding panel (bilingual EN/ZH): automatically detects whether the thread is First-Price Sealed-Bid, Second-Price Sealed-Bid, or First-Price (Price Disclosed after payment) from the shop's own posts or the thread title (quoted rule text in player posts is ignored), and adds a pricing-mode reminder to the MoogleMail auto-fill banner for non-default modes.
 
 ### Changed
 - _None yet_
