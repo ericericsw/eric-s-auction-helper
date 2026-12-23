@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         eric's Auction Helper
 // @namespace    https://forums.e-hentai.org/
-// @version      1.5.0
+// @version      1.6.0
 // @description  在 E-Hentai 論壇拍賣討論串的每個拍賣品項左側加入勾選框、右側即時顯示設定金額，並提供可收合的懸浮喊價視窗（支援中英雙語切換、k/m/b 金額解析、底價檢核、一鍵複製 Auction Bid 格式與開啟 MoogleMail 自動帶入；於 Intake/Pending/Close 階段自動凍結發信與複製功能）。
 // @author       eric
 // @match        https://forums.e-hentai.org/*showtopic*
@@ -45,9 +45,12 @@
             collapseBtnTitle: 'Collapse panel to the right',
             langBtnLabel: '🌐 EN',
             langBtnTitle: 'Current language: EN (Click to switch to 中文)',
-            intakeWarning: '⚠️ <b>Intake Phase (Bidding Not Open)</b>: Item IDs shown now are temporary Equip IDs (for seller <code>Auction Set</code> / <code>Auction Cancel</code> only). Official IDs (e.g. <code>001One01</code>) will be assigned when Bidding opens. <b>Mail & copy functions are frozen</b> (item selection & price calculation remain available).',
+            intakeWarning: '⚠️ <b>Intake Phase (Bidding Not Open)</b>: Item IDs shown now are temporary Equip IDs (for seller <code>Auction Set</code> / <code>Auction Cancel</code> only). Official IDs (e.g. <code>P001One01</code>) will be assigned when Bidding opens. <b>Mail & copy functions are frozen</b> (item selection & price calculation remain available).',
             pendingWarning: '🔒 <b>Settling / Delivery in Progress (Pending)</b>: Bidding has ended for this session. <b>Mail & copy functions are frozen</b> to avoid unnecessary MoogleMails (item selection & price calculation remain available).',
             closedWarning: '🔒 <b>Session Closed (Close)</b>: This auction session is completed and archived. <b>Mail & copy functions are frozen</b> to avoid unnecessary MoogleMails (item selection & price calculation remain available).',
+            modeBannerFirst: '🔒 <b>First-Price Sealed-Bid</b>: Winner pays their own bid (winning price kept secret).',
+            modeBannerSecond: '⚖️ <b>Second-Price Sealed-Bid</b>: Winner pays the 2nd-highest bid (or reserve if solo). Bid your true max; the winning price is announced at settlement.',
+            modeBannerDisclosed: '📢 <b>First-Price (Price Disclosed)</b>: Winner pays their own bid; winning price is publicly disclosed after payment.',
             frozenBtnTitle: (phase) => phase === 'close'
                 ? 'Disabled: Session is Closed (no bidding allowed)'
                 : phase === 'pending'
@@ -112,7 +115,14 @@
             msgSelectedAll: (count) => `Selected all ${count} auction items on this page`,
             msgClearedAll: 'Cleared all selected items',
             msgOpenedMm: '✅ Auto-filling in MoogleMail (opened in new tab)!',
-            mmAutoFillBanner: (recipient, count) => `✅ Auto-filled Auction Bid (To: ${recipient}, ${count} item(s)). Please review and click Send!`
+            mmAutoFillBanner: (recipient, count, mode) => {
+                const modeSuffix = mode === 'SECOND_PRICE'
+                    ? ' [Second-Price: winner pays 2nd-highest bid / reserve]'
+                    : mode === 'FIRST_PRICE_DISCLOSED'
+                        ? ' [First-Price: winning price disclosed after payment]'
+                        : '';
+                return `✅ Auto-filled Auction Bid (To: ${recipient}, ${count} item(s))${modeSuffix}. Please review and click Send!`;
+            }
         },
         zh: {
             toggleLabel: '拍賣喊價',
@@ -123,9 +133,12 @@
             collapseBtnTitle: '向右收起視窗',
             langBtnLabel: '🌐 中文',
             langBtnTitle: '目前語系：中文（點擊切換為 EN）',
-            intakeWarning: '⚠️ <b>目前為 Intake 收件期（尚未開標）</b>：品項編號為暫時裝備 ID（僅供賣家 <code>Auction Set</code> / <code>Auction Cancel</code> 使用），正式開標（Bidding）後將換成如 <code>001One01</code> 的正式編號。<b>已凍結發信與複製功能</b>（仍可勾選品項與試算金額）。',
+            intakeWarning: '⚠️ <b>目前為 Intake 收件期（尚未開標）</b>：品項編號為暫時裝備 ID（僅供賣家 <code>Auction Set</code> / <code>Auction Cancel</code> 使用），正式開標（Bidding）後將換成如 <code>P001One01</code> 的正式編號。<b>已凍結發信與複製功能</b>（仍可勾選品項與試算金額）。',
             pendingWarning: '🔒 <b>目前為結算交割中（Pending）</b>：本場次已截標並進入結算交割階段，不再接受出價。<b>已凍結發信與複製功能</b>以避免製造非必要 MM（仍可勾選品項與試算金額）。',
             closedWarning: '🔒 <b>本場次已結案（Close）</b>：拍賣與交割皆已結清歸檔，不再接受出價。<b>已凍結發信與複製功能</b>以避免製造非必要 MM（仍可勾選品項與試算金額）。',
+            modeBannerFirst: '🔒 <b>第一價格密封拍賣</b>：得標者支付自己的出價（成交價不公開）。',
+            modeBannerSecond: '⚖️ <b>第二價格密封拍賣</b>：得標者付第 2 高出價（僅一人出價付底價）。建議出真實上限；成交價於結算時公開。',
+            modeBannerDisclosed: '📢 <b>第一價格（公開成交價）</b>：得標者支付自己的出價；付款確認後將公開成交價。',
             frozenBtnTitle: (phase) => phase === 'close'
                 ? '已凍結：本場次已結案（Close），不再接受出價'
                 : phase === 'pending'
@@ -190,7 +203,14 @@
             msgSelectedAll: (count) => `已全選本頁 ${count} 項拍賣品項`,
             msgClearedAll: '已清空所有已選品項',
             msgOpenedMm: '✅ 已開啟 MoogleMail 並自動填入喊價內容！',
-            mmAutoFillBanner: (recipient, count) => `✅ 已自動帶入拍賣喊價內容（收件人: ${recipient}，共 ${count} 筆），確認無誤後即可點擊 Send 寄出！`
+            mmAutoFillBanner: (recipient, count, mode) => {
+                const modeSuffix = mode === 'SECOND_PRICE'
+                    ? '【第二價格：得標付第 2 高出價／底價】'
+                    : mode === 'FIRST_PRICE_DISCLOSED'
+                        ? '【第一價格：付款後公開成交價】'
+                        : '';
+                return `✅ 已自動帶入拍賣喊價內容（收件人: ${recipient}，共 ${count} 筆）${modeSuffix}，確認無誤後即可點擊 Send 寄出！`;
+            }
         }
     };
 
@@ -310,15 +330,20 @@
 
         const dict = I18N[payload.lang] || t();
         const banner = document.createElement('div');
-        banner.textContent = dict.mmAutoFillBanner(payload.recipient || 'HVEquipAuction', payload.count || '');
+        banner.textContent = dict.mmAutoFillBanner(
+            payload.recipient || 'HVEquipAuction',
+            payload.count || '',
+            payload.pricingMode || ''
+        );
+        const isSecondPrice = payload.pricingMode === 'SECOND_PRICE';
         banner.style.cssText = [
             'position:fixed',
             'top:12px',
             'left:50%',
             'transform:translateX(-50%)',
-            'background:#1b4332',
-            'color:#d8f3dc',
-            'border:1px solid #40916c',
+            isSecondPrice ? 'background:#3c1f5c' : 'background:#1b4332',
+            isSecondPrice ? 'color:#f3e8ff' : 'color:#d8f3dc',
+            isSecondPrice ? 'border:1px solid #a855f7' : 'border:1px solid #40916c',
             'padding:8px 16px',
             'border-radius:6px',
             'font-size:13px',
@@ -327,13 +352,13 @@
             'box-shadow:0 4px 12px rgba(0,0,0,0.4)'
         ].join(';');
         document.body.appendChild(banner);
-        setTimeout(() => banner.remove(), 6000);
+        setTimeout(() => banner.remove(), 8000);
     }
 
     // =========================================================================
     // 2. 討論串身分與標題雙重驗證（避免其他玩家拍賣串誤觸發）
     // =========================================================================
-    const MAX_AUCTION_AMOUNT = 1000000000000n; // 10^12
+    const MAX_AUCTION_AMOUNT = 100000000000n; // 10^11，與店家相同（hv_itemlib.AUCTION_MAX_AMOUNT）
     const SPECIAL_KEYWORDS = new Set(['start', 'cancel', 'mybid']);
 
     /**
@@ -396,12 +421,20 @@
             titlePhase = 'bidding';
         }
 
+        let titleMode = null;
+        if (/\[\s*2nd-Price\s*\]/i.test(combinedTitle)) {
+            titleMode = 'SECOND_PRICE';
+        } else if (/\[\s*Disclosed\s*\]/i.test(combinedTitle)) {
+            titleMode = 'FIRST_PRICE_DISCLOSED';
+        }
+
         return {
             isVerifiedThread: isTitleMatched || isAuthorMatched,
             isAuthorMatched,
             topicId,
             shopAccount: shopAccount || 'HVEquipAuction',
-            titlePhase
+            titlePhase,
+            titleMode
         };
     }
 
@@ -802,6 +835,56 @@
     // 非 bidding 階段（intake 收件期 / pending 結算交割中 / close 已結案）皆凍結發信與複製功能，避免製造非必要 MM
     const isBiddingFrozen = threadPhase !== 'bidding';
 
+    /**
+     * 偵測場次定價模式（D-668）。只採信店家帳號的貼文與標題：玩家貼文一律不看（可能引用規則文字），
+     * 也不留跨頁快取（收件期改過模式後，舊值會誤導第 2 頁以後）。
+     * 1. 店家貼文的 Pricing Mode 列（Post #1 頂部）
+     * 2. 店家貼文的 Disclosure Rules 文案（相容舊討論串）
+     * 3. 討論串標題標籤 [2nd-Price] / [Disclosed]（主程式對非預設模式一定加標籤）
+     * 4. 以上皆無 → FIRST_PRICE
+     */
+    function detectPricingMode(meta) {
+        let detected = null;
+        const posts = document.querySelectorAll('div.postcolor');
+        for (const postEl of posts) {
+            if (!isShopAuthoredPost(postEl)) {
+                continue;
+            }
+            const text = postEl.textContent || '';
+            const modeLineMatch = text.match(/Pricing\s+Mode\s*:\s*([^\r\n]+)/i);
+            if (modeLineMatch) {
+                const val = modeLineMatch[1];
+                if (/Second-price|第二價格/i.test(val)) {
+                    detected = 'SECOND_PRICE';
+                    break;
+                }
+                if (/disclosed|公開成交價/i.test(val)) {
+                    detected = 'FIRST_PRICE_DISCLOSED';
+                    break;
+                }
+                if (/First-price|第一價格/i.test(val)) {
+                    detected = 'FIRST_PRICE';
+                    break;
+                }
+            }
+            if (/Second-Price\s+Sealed-Bid\s+Auction/i.test(text)) {
+                detected = 'SECOND_PRICE';
+                break;
+            }
+            if (/First-Price\s+Sealed-Bid\s+Auction;\s*the\s+price\s+paid\s+is\s+disclosed/i.test(text)) {
+                detected = 'FIRST_PRICE_DISCLOSED';
+                break;
+            }
+            if (/First-Price\s+Sealed-Bid\s+Auction\./i.test(text)) {
+                detected = 'FIRST_PRICE';
+                break;
+            }
+        }
+        return detected || meta.titleMode || 'FIRST_PRICE';
+    }
+
+    const threadPricingMode = detectPricingMode(threadMeta);
+
     // =========================================================================
     // 3. 價格解析與驗證（嚴格對齊拍賣系統規格 AUC-BIZ-040 / AUC-CMD-070）
     // =========================================================================
@@ -1012,27 +1095,31 @@
     const STORAGE_KEY = `hv_auction_bids_${threadMeta.topicId}`;
     const selectedMap = new Map();
 
-    function loadSavedState() {
+    /** 讀取本討論串已存的草稿（含其他頁的品項）；沒有或格式不對時回空物件 */
+    function readStoredBids() {
         try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return;
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') {
-                const validIds = new Set(catalogItems.map((it) => it.itemId));
-                Object.entries(parsed).forEach(([id, val]) => {
-                    if (validIds.has(id) && typeof val === 'string') {
-                        selectedMap.set(id, val);
-                    }
-                });
-            }
+            const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+            return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
         } catch (err) {
             console.warn('[HV Auction Helper] Failed to load saved state:', err);
+            return {};
         }
+    }
+
+    function loadSavedState() {
+        const validIds = new Set(catalogItems.map((it) => it.itemId));
+        Object.entries(readStoredBids()).forEach(([id, val]) => {
+            if (validIds.has(id) && typeof val === 'string') {
+                selectedMap.set(id, val);
+            }
+        });
     }
 
     function saveState() {
         try {
-            const obj = {};
+            // 草稿以討論串為鍵、各頁共用：只替換本頁的品項，保留其他頁已存的（D-787）
+            const obj = readStoredBids();
+            catalogItems.forEach((it) => delete obj[it.itemId]);
             selectedMap.forEach((val, key) => {
                 obj[key] = val;
             });
@@ -1265,6 +1352,28 @@
         .hv-auc-header-btn:hover {
             background: #3d4261;
             color: #fff;
+        }
+
+        /* 場次定價模式提示條 (D-668) */
+        .hv-auc-mode-banner {
+            padding: 5px 10px;
+            font-size: 11px;
+            line-height: 1.4;
+            border-bottom: 1px solid #353952;
+        }
+        .hv-auc-mode-banner.hv-auc-mode-first {
+            background: rgba(148, 163, 184, 0.10);
+            color: #cbd5e1;
+        }
+        .hv-auc-mode-banner.hv-auc-mode-second {
+            background: rgba(168, 85, 247, 0.20);
+            border-bottom-color: rgba(192, 132, 252, 0.50);
+            color: #f3e8ff;
+        }
+        .hv-auc-mode-banner.hv-auc-mode-disclosed {
+            background: rgba(56, 189, 248, 0.16);
+            border-bottom-color: rgba(56, 189, 248, 0.42);
+            color: #bae6fd;
         }
 
         /* 場次階段提醒橫幅 (Intake / Pending / Close) */
@@ -1561,6 +1670,15 @@
         </div>
     `;
     panelEl.appendChild(headerEl);
+
+    const modeBannerEl = document.createElement('div');
+    const modeBannerCls = threadPricingMode === 'SECOND_PRICE'
+        ? 'hv-auc-mode-second'
+        : threadPricingMode === 'FIRST_PRICE_DISCLOSED'
+            ? 'hv-auc-mode-disclosed'
+            : 'hv-auc-mode-first';
+    modeBannerEl.className = `hv-auc-mode-banner ${modeBannerCls}`;
+    panelEl.appendChild(modeBannerEl);
 
     let phaseBannerEl = null;
     if (isBiddingFrozen) {
@@ -1921,6 +2039,14 @@
         langBtnEl.title = dict.langBtnTitle;
         collapseBtnEl.textContent = dict.collapseBtn;
         collapseBtnEl.title = dict.collapseBtnTitle;
+
+        if (threadPricingMode === 'SECOND_PRICE') {
+            modeBannerEl.innerHTML = dict.modeBannerSecond;
+        } else if (threadPricingMode === 'FIRST_PRICE_DISCLOSED') {
+            modeBannerEl.innerHTML = dict.modeBannerDisclosed;
+        } else {
+            modeBannerEl.innerHTML = dict.modeBannerFirst;
+        }
 
         if (phaseBannerEl) {
             if (threadPhase === 'close') {
@@ -2362,6 +2488,7 @@
             body: result.text,
             count: result.validLines.length,
             lang: currentLang,
+            pricingMode: threadPricingMode,
             timestamp: Date.now()
         };
 
