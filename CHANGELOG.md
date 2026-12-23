@@ -10,13 +10,28 @@ All notable changes to **eric's Auction Helper** (`auction-helper.user.js`) are 
 ## [Unreleased]
 
 ### Added
-- Session pricing mode banner in the floating bidding panel (bilingual EN/ZH): automatically detects whether the thread is First-Price Sealed-Bid, Second-Price Sealed-Bid, or First-Price (Price Disclosed after payment) from the shop's own posts or the thread title (quoted rule text in player posts is ignored), and adds a pricing-mode reminder to the MoogleMail auto-fill banner for non-default modes.
+- _None yet_
 
 ### Changed
 - _None yet_
 
 ### Fixed
 - _None yet_
+
+---
+
+## [1.6.0] - 2026-12-23
+
+- **Install / Snapshot URL:** <https://raw.githubusercontent.com/ericericsw/eric-s-auction-helper/v1.6.0/auction-helper.user.js>
+
+### Added
+- Session pricing mode banner in the floating bidding panel (bilingual EN/ZH): automatically detects whether the thread is First-Price Sealed-Bid, Second-Price Sealed-Bid, or First-Price (Price Disclosed after payment) from the shop's own posts or the thread title (quoted rule text in player posts is ignored), and adds a pricing-mode reminder to the MoogleMail auto-fill banner for non-default modes.
+
+### Fixed
+- Items you selected on one page of an auction thread were lost as soon as you selected something on another page of the same thread. Selections and bid amounts are now kept for every page. (在同一討論串的另一頁勾選品項時，前一頁已選的品項與金額會消失；現在各頁的選擇都會保留。)
+- The maximum bid the helper accepts is now 100,000,000,000 Credits (100b), the same as the auction's own limit. Higher amounts used to look valid in the helper but were rejected by the auction. (金額上限改為與拍賣相同的 100b；過去超過上限的金額在腳本中顯示有效，寄出後卻會被拒絕。)
+- The Second-Price banner now says the winning price is announced at settlement, not after payment. (第二價格模式的提示改為「成交價於結算時公開」。)
+- The example item ID shown during Intake is now in the current format (`P001One01`). (收件期提示中的品項編號範例改為現行格式。)
 
 ---
 
