@@ -13,7 +13,7 @@ All notable changes to **eric's Auction Helper** (`auction-helper.user.js`) are 
 - _None yet_
 
 ### Changed
-- _None yet_
+- The maximum amount accepted by the bid check is now 999,999,998 Credits (was 100b), matching the shop: a CoD mail cannot collect more than that.
 
 ### Fixed
 - _None yet_
